@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PixelCraft · 拼豆图案生成算法演示</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </span>
+    <div class="brand-text">
+      <b>PixelCraft</b>
+      <span>多算法颜色量化与误差扩散 · 拼豆图案生成</span>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <span class="plate">PX—07 / 课堂演示</span>
+    <div class="progress" id="progress">
+      <div class="progress-bar"><i id="progressFill"></i></div>
+      <span id="progressText">就绪</span>
+    </div>
+    <div class="run-cost" id="runCost">—</div>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- ================= 左侧 ================= -->
+  <aside class="sidebar">
+
+    <section class="block">
+      <h3><span class="no">01</span>样本图 <small id="sampleCount"></small></h3>
+      <div class="samples" id="samples"></div>
+      <input type="file" id="fileInput" accept="image/*" class="sr-only">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0">
+        <span>拖入图片 / 点此选择</span>
+        <small>也可以直接 ⌘V 粘贴 · 支持 jpg / png / webp / bmp</small>
+      </div>
+    </section>
+
+    <section class="block">
+      <h3><span class="no">02</span>参数</h3>
+
+      <div class="field">
+        <label>颜色数 K <b id="kVal">16</b></label>
+        <input type="range" id="kRange" min="4" max="64" step="1" value="16">
+        <div class="ticks"><span>4</span><span>16</span><span>32</span><span>64</span></div>
+      </div>
+
+      <div class="field">
+        <label>网格宽度 <small>（列数）</small></label>
+        <div class="segmented" id="gridSeg">
+          <button data-v="32">32</button>
+          <button data-v="40">40</button>
+          <button data-v="52" class="on">52</button>
+          <button data-v="64">64</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ΔE 合并阈值 <b id="deVal">5.0</b></label>
+        <input type="range" id="deRange" min="0" max="15" step="0.5" value="5">
+      </div>
+
+      <div class="field">
+        <label>孤立点清理面积 <b id="maVal">3</b></label>
+        <input type="range" id="maRange" min="0" max="8" step="1" value="3">
+      </div>
+
+      <div class="field">
+        <label>网格映射口径</label>
+        <div class="segmented" id="mapSeg">
+          <button data-v="slic" class="on">SLIC + 边缘</button>
+          <button data-v="block">块众数</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>工作分辨率</label>
+        <div class="segmented" id="resSeg">
+          <button data-v="256">256</button>
+          <button data-v="320" class="on">320</button>
+          <button data-v="480">480</button>
+        </div>
+      </div>
+
+      <div class="field switches">
+        <label class="switch"><input type="checkbox" id="mergeChk" checked><i></i>颜色合并</label>
+        <label class="switch"><input type="checkbox" id="cleanChk"><i></i>孤立点清理</label>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ================= 右侧 ================= -->
+  <main class="main">
+
+    <div class="flowbar">
+      <span class="flowbar-title">Pipeline / 流水线</span>
+      <ol class="steps" id="steps">
+        <li data-step="0"><em>1</em>颜色量化</li>
+        <li data-step="1"><em>2</em>误差扩散</li>
+        <li data-step="2"><em>3</em>ΔE 合并</li>
+        <li data-step="3"><em>4</em>网格映射</li>
+        <li data-step="4"><em>5</em>清理与统计</li>
+      </ol>
+    </div>
+
+    <div class="viewbar">
+      <div class="tabs" id="viewTabs">
+        <button data-view="grid" class="on">拼豆网格</button>
+        <button data-view="quant">量化图</button>
+      </div>
+      <div class="viewinfo">
+        <span id="imgName">—</span>
+        <span class="dot"></span>
+        <span id="srcInfo">—</span>
+        <span class="dot"></span>
+        <span id="gridInfo">—</span>
+        <button class="ghost" id="srcView">查看原图</button>
+        <button class="ghost" id="rerun">重新计算</button>
+      </div>
+    </div>
+
+    <div class="cards" id="cards"><!-- 4 张卡片由 JS 生成 --></div>
+
+    <section class="metrics-wrap">
+      <div class="metrics-head">
+        <h3><span class="no">03</span>指标对比</h3>
+        <div class="metrics-note">越绿越好 · 点击卡片可放大图纸并导出 PNG</div>
+      </div>
+      <div class="table-scroll">
+        <table class="metrics" id="metricsTable">
+          <thead>
+            <tr>
+              <th class="col-alg">算法</th>
+              <th>实际颜色数</th>
+              <th>孤立格子</th>
+              <th>连通区域</th>
+              <th>小色块比例</th>
+              <th>小色块覆盖率</th>
+              <th>平均区域面积</th>
+              <th>最大区域面积</th>
+              <th>拼豆总数</th>
+              <th>MAE</th>
+              <th>PSNR</th>
+              <th>耗时</th>
+            </tr>
+          </thead>
+          <tbody id="metricsBody"></tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        浏览器内实时计算：Lab 采用 CIE76 色差，K-means 用 k-means++ 初始化（演示版 n_init=2，Python 版为 10），
+        SLIC 迭代 4 次（Python 版 10 次）。因此数值与 <code>测试结果/</code> 下的 CSV 趋势一致但不完全相同。
+        孤立点清理与指标统计的并查集口径与 <code>6. 拼豆图案可制作性评价_v2.py</code> 一致。
+      </p>
+    </section>
+
+  </main>
+</div>
+
+<!-- ================= 放大 / 图纸弹层 ================= -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-panel">
+    <header>
+      <div class="modal-title">
+        <span class="badge" id="modalBadge">A</span>
+        <div>
+          <b id="modalName">K-means</b>
+          <small id="modalMeta">—</small>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="ghost" id="modalExport">导出 PNG</button>
+        <button class="icon" id="modalClose" aria-label="关闭">✕</button>
+      </div>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+    <footer id="modalFoot"></footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/data.js"></script>
+<script src="js/pipeline.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

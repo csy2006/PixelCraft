@@ -1,0 +1,19 @@
+﻿PixelCraft 拼豆图案生成 · 算法演示
+==================================
+
+【怎么打开】
+  1. 先把整个压缩包解压出来（不要只单独双击里面的 index.html）
+  2. 双击 index.html，用 Chrome / Edge / Safari 打开即可
+  3. 不需要装 Python，不需要联网，也不用启动任何服务
+
+【能演示什么】
+  · 四组算法同屏对比：A K-means / B Median Cut / C K-means+FS / D Median Cut+FS
+  · 把任意图片拖进左侧虚线框（或 Ctrl+V 粘贴）就能现场生成，不用提前准备素材
+  · 点任意一张卡片可放大成完整图纸（带行列坐标和材料清单），并能导出 PNG
+
+【打不开 / 没反应时】
+  · 页面一片空白：确认 css、js 两个文件夹和 index.html 在同一个目录下
+  · 拖图片没反应：改用点击虚线框选择文件；确认是 jpg / png / webp 格式
+  · iPhone 的 HEIC 照片无法识别，先转成 jpg 再用
+
+更详细的参数与算法口径说明见 README.md
