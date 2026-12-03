@@ -15,7 +15,7 @@
 
 ## 在线演示
 
-本仓库已开启 GitHub Pages，打开仓库首页右侧 About 中的站点链接即可查看演示页。
+在仓库 `Settings → Pages → Build and deployment` 中把 Source 设为 `Deploy from a branch`，选择 `main` 分支的 `/(root)` 目录并保存后，访问 https://csy2006.github.io/PixelCraft/ 即可查看演示页（页面会自动跳转到 `PixelCraft-demo/index.html`）。仓库中的 `gh-pages` 分支保留了同一份演示文件，也可作为发布源。
 
 ## 本地运行
 
